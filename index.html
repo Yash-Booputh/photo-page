@@ -25,7 +25,9 @@ h2{font-size:19px;margin:28px 0 2px}.how{margin:0 0 10px;color:var(--soft)}
 .setup{padding:16px;margin-top:20px}.setup h2{margin:0 0 8px}.setup ol{padding-left:22px;margin:0 0 14px}.setup li{margin:10px 0}
 .setup input{width:100%;min-height:50px;font:inherit;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .setup .b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:10px;border-radius:10px;border:0;background:var(--go);color:#fff;font:inherit;font-weight:600;text-decoration:none}
-.intro{margin:16px 0 0}.ok{background:var(--done);border-radius:12px;padding:16px;font-weight:600;margin-top:24px}.setup .copy{width:100%;margin-top:8px}#bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;max-width:560px;margin:auto;padding:16px;border-radius:12px;background:#1d3f8f;color:#fff;font-weight:600}#bar.good{background:#0f6b4a}#bar.err{background:#a3261b}body{padding-bottom:110px}[hidden]{display:none!important}</style></head><body>
+.intro{margin:16px 0 0}.ok{background:var(--done);border-radius:12px;padding:16px;font-weight:600;margin-top:24px}.setup .copy{width:100%;margin-top:8px}#bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;max-width:560px;margin:auto;padding:16px;border-radius:12px;background:#1d3f8f;color:#fff;font-weight:600}#bar.good{background:#0f6b4a}#bar.err{background:#a3261b}body{padding-bottom:110px}[hidden]{display:none!important}.cam{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:10px;border:1px solid var(--go);background:var(--go);color:#fff;font:inherit;font-weight:600;font-size:16px}.done .cam{background:none;color:inherit;border-color:var(--line)}
+.cambox{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column}.cambox p{margin:0;padding:14px 16px;text-align:center}.cambox video,.cambox canvas{flex:1;min-height:0;width:100%;object-fit:contain;transform:scaleX(-1)}
+.camrow{display:flex;gap:12px;padding:16px 16px 28px;margin-top:auto}.camrow button{flex:1;min-height:60px;border-radius:12px;border:1px solid #fff;background:#000;color:#fff;font:inherit;font-weight:600}.camrow .main{background:#fff;color:#000}</style></head><body>
 <header><div class="wrap"><h1><span>Coursework photos</span><span id="count"></span></h1><nav id="tabs"></nav></div></header>
 <main class="wrap" id="list"></main><div id="bar" role="status" hidden></div>
 <script>
@@ -65,11 +67,25 @@ function pick(s,camera,main){const l=el("label",main?"main":"");l.innerHTML=came
  l.append(camera?(have[s.id]?"Take again":"Take photo"):(main?(have[s.id]?"Choose another":"Choose photo"):"Gallery"));
  const i=el("input");i.type="file";i.accept="image/*";if(camera)i.setAttribute("capture",s.id==="signature"?"environment":"user");
  i.setAttribute("aria-label",l.textContent+": "+s.title);i.onclick=()=>{mem("opened",camera?s.id:null)};i.oncancel=()=>mem("opened",null);i.onchange=()=>{mem("opened",null);if(i.files[0])upload(s,i.files[0])};l.append(i);return l}
+function camBtn(s){const b=el("button","cam");b.type="button";b.innerHTML=CAM;b.append(have[s.id]?"Take again":"Take photo");b.setAttribute("aria-label",b.textContent+": "+s.title);b.onclick=()=>camera(s);return b}
+// Camera inside the page, so the phone does not close the page to open its camera app
+async function camera(s){const o=el("div","cambox");o.setAttribute("role","dialog");o.setAttribute("aria-label","Camera");const v=el("video"),c=el("canvas"),t=el("p","",s.title+". "+s.how),row=el("div","camrow");
+ v.autoplay=v.muted=v.playsInline=true;v.setAttribute("playsinline","");c.hidden=true;let st,open=true;
+ const close=()=>{if(!open)return;open=false;if(st)st.getTracks().forEach(x=>x.stop());o.remove();document.body.style.overflow="";removeEventListener("popstate",close)};
+ const leave=()=>{close();if(history.state==="cam")history.back()};
+ const B=(x,main,f)=>{const b=el("button",main?"main":"",x);b.type="button";b.onclick=f;return b};
+ const live=()=>{v.hidden=false;c.hidden=true;row.replaceChildren(B("Cancel",false,leave),B("Take photo",true,snap))};
+ const snap=()=>{if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);v.hidden=true;c.hidden=false;
+  row.replaceChildren(B("Take again",false,live),B("Use this photo",true,()=>c.toBlob(b=>{leave();if(b)upload(s,b)},"image/jpeg",.95)))};
+ o.append(t,v,c,row);document.body.append(o);document.body.style.overflow="hidden";history.pushState("cam","");addEventListener("popstate",close);
+ row.append(B("Cancel",false,leave));
+ try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:2560},height:{ideal:1920}}});if(!open)return st.getTracks().forEach(x=>x.stop());v.srcObject=st;await v.play().catch(()=>{});live()}
+ catch(e){t.textContent=e.name==="NotAllowedError"?"The camera is blocked. Allow the camera for this page in your browser, or take the photo with your normal camera app and add it with Gallery.":"The camera could not start here. Take the photo with your normal camera app and add it with Gallery.";v.hidden=true}}
 function card(s){const c=el("div","shot"+(have[s.id]?" done":""));c.id="s-"+s.id;const t=el("div");t.append(el("h3","",(have[s.id]?"✓ ":"")+s.title),el("p","",s.how));c.append(t);
  const th=have[s.id]&&mem("th-"+s.id);if(th){const m=el("img");m.src=th;m.alt="Your photo: "+s.title;c.append(m)}
  const g=el("div","msg");g.setAttribute("role","status");
  if(busy[s.id])g.textContent=busy[s.id];else if(failed[s.id]){g.classList.add("bad");g.textContent=failed[s.id].why;if(!failed[s.id].lost){const b=el("button","","Try again");b.onclick=()=>upload(s,failed[s.id].file);g.append(b)}}
- if(!busy[s.id]){const b=el("div","btns");if(!s.old)b.append(pick(s,true,true));b.append(pick(s,false,s.old));c.append(b)}c.append(g);return c}
+ if(!busy[s.id]){const b=el("div","btns");if(!s.old)b.append(s.id!=="signature"&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?camBtn(s):pick(s,true,true));b.append(pick(s,false,s.old));c.append(b)}c.append(g);return c}
 function heads(){if(FAMILY){const a=shots(PEOPLE[0]),n=a.filter(s=>have[s.id]).length;document.getElementById("count").textContent=n+" of "+a.length+" done";const d=document.getElementById("alldone");if(d)d.hidden=n<a.length;return}const all=PEOPLE.flatMap(shots);document.getElementById("count").textContent=all.filter(s=>have[s.id]).length+" of "+all.length+" done";
  document.getElementById("tabs").replaceChildren(...PEOPLE.map((p,i)=>{const a=shots(p),b=el("button","",p.name+" "+a.filter(s=>have[s.id]).length+"/"+a.length);b.setAttribute("aria-pressed",i===tab);b.onclick=()=>{tab=i;mem("photoTab",i);draw();scrollTo(0,0)};return b}));
  const b=el("button","","Family links");b.setAttribute("aria-pressed",tab===PEOPLE.length);b.onclick=()=>{tab=PEOPLE.length;mem("photoTab",tab);draw();scrollTo(0,0)};document.getElementById("tabs").append(b)}
