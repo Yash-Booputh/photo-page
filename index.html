@@ -55,7 +55,7 @@ KEY=mem("photoKey");let tab=Math.min(+mem("photoTab")||0,PEOPLE.length-1),have={
 const shots=p=>p.groups.flatMap(g=>g.shots),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function pick(s,camera,main){const l=el("label",main?"main":"");l.innerHTML=camera?CAM:GAL;
  l.append(camera?(have[s.id]?"Take again":"Take photo"):(main?(have[s.id]?"Choose another":"Choose photo"):"Gallery"));
- const i=el("input");i.type="file";i.accept="image/*";if(camera)i.setAttribute("capture","environment");
+ const i=el("input");i.type="file";i.accept="image/*";if(camera)i.setAttribute("capture",s.id==="signature"?"environment":"user");
  i.setAttribute("aria-label",l.textContent+": "+s.title);i.onchange=()=>{if(i.files[0])upload(s,i.files[0])};l.append(i);return l}
 function card(s){const c=el("div","shot"+(have[s.id]?" done":""));c.id="s-"+s.id;const t=el("div");t.append(el("h3","",(have[s.id]?"✓ ":"")+s.title),el("p","",s.how));c.append(t);
  const th=have[s.id]&&mem("th-"+s.id);if(th){const m=el("img");m.src=th;m.alt="Your photo: "+s.title;c.append(m)}
@@ -65,7 +65,7 @@ function card(s){const c=el("div","shot"+(have[s.id]?" done":""));c.id="s-"+s.id
 function heads(){const all=PEOPLE.flatMap(shots);document.getElementById("count").textContent=all.filter(s=>have[s.id]).length+" of "+all.length+" done";
  document.getElementById("tabs").replaceChildren(...PEOPLE.map((p,i)=>{const a=shots(p),b=el("button","",p.name+" "+a.filter(s=>have[s.id]).length+"/"+a.length);b.setAttribute("aria-pressed",i===tab);b.onclick=()=>{tab=i;mem("photoTab",i);draw();scrollTo(0,0)};return b}))}
 function draw(){heads();const p=PEOPLE[tab];L.replaceChildren();
- if(p.name!=="Signature"){const r=el("ul","rules");for(const x of [p.note,"Head and shoulders, phone at eye level, about 1 metre away","Only one person, no hat, no sunglasses, no filter"])if(x)r.append(el("li","",x));L.append(r)}
+ if(p.name!=="Signature"){const r=el("ul","rules");for(const x of [p.note,"Head and shoulders, phone at eye level, arm stretched out","Only one person, no hat, no sunglasses, no filter"])if(x)r.append(el("li","",x));L.append(r)}
  for(const g of p.groups){L.append(el("h2","",g.title),el("p","how",g.how));g.shots.forEach(s=>L.append(card(s)))}
  const f=el("button","foot","Remove upload key from this phone");f.onclick=()=>setup("");L.append(f)}
 function redo(s){if(!ready)return;const o=document.getElementById("s-"+s.id);if(o)o.replaceWith(card(s));heads()}
